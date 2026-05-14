@@ -20,19 +20,76 @@ VOLUME="vine-data"
 APP_PORT="${VINE_APP_PORT:-8088}"
 VNC_PORT="${VINE_VNC_PORT:-6080}"
 
-c_red()   { printf '\033[31m%s\033[0m\n' "$*"; }
-c_green() { printf '\033[32m%s\033[0m\n' "$*"; }
-c_blue()  { printf '\033[34m%s\033[0m\n' "$*"; }
-c_dim()   { printf '\033[2m%s\033[0m\n' "$*"; }
+c_red()    { printf '\033[31m%s\033[0m\n' "$*"; }
+c_green()  { printf '\033[32m%s\033[0m\n' "$*"; }
+c_blue()   { printf '\033[34m%s\033[0m\n' "$*"; }
+c_yellow() { printf '\033[33m%s\033[0m\n' "$*"; }
+c_dim()    { printf '\033[2m%s\033[0m\n' "$*"; }
 
 fail() { c_red "ERROR: $*"; exit 1; }
 
-# --- preflight --------------------------------------------------------------
-command -v docker >/dev/null 2>&1 \
-  || fail "Docker is not installed. Get it at https://docs.docker.com/get-docker/"
+# --- preflight: docker ------------------------------------------------------
+detect_os() {
+  case "$(uname -s)" in
+    Linux)  echo "linux"  ;;
+    Darwin) echo "macos"  ;;
+    *)      echo "other"  ;;
+  esac
+}
 
-docker info >/dev/null 2>&1 \
-  || fail "Docker is installed but the daemon isn't running (or you don't have permission). Start Docker Desktop, or add yourself to the 'docker' group: 'sudo usermod -aG docker \$USER' and log out/in."
+install_docker_linux() {
+  c_dim "Installing Docker via https://get.docker.com (Docker's official install script)..."
+  curl -fsSL https://get.docker.com | sh
+  # On systemd hosts make sure the daemon is up + persistent
+  if command -v systemctl >/dev/null 2>&1; then
+    systemctl enable --now docker >/dev/null 2>&1 || true
+  fi
+}
+
+if ! command -v docker >/dev/null 2>&1; then
+  os="$(detect_os)"
+  case "$os" in
+    linux)
+      if [[ $EUID -ne 0 ]]; then
+        fail "Docker is not installed. Re-run this script as root to auto-install (e.g. 'sudo bash install.sh'), or install Docker yourself first: https://docs.docker.com/engine/install/"
+      fi
+      if [[ "${VINE_INSTALL_DOCKER:-}" != "1" ]]; then
+        if [[ -t 0 ]]; then
+          c_yellow "Docker is not installed."
+          printf "Install Docker now via Docker's official get.docker.com script? [y/N] "
+          read -r yn
+          [[ "$yn" =~ ^[Yy]$ ]] || fail "Aborted. Install Docker first, then re-run."
+        else
+          fail "Docker is not installed and this is a non-interactive run. Re-run with VINE_INSTALL_DOCKER=1 to auto-install: 'curl ... | VINE_INSTALL_DOCKER=1 bash'"
+        fi
+      fi
+      install_docker_linux
+      ;;
+    macos)
+      fail "Docker is not installed. On macOS, install Docker Desktop manually:
+  https://www.docker.com/products/docker-desktop/
+After installing, launch Docker.app once (so the daemon is running) and re-run this installer."
+      ;;
+    *)
+      fail "Docker is not installed. See https://docs.docker.com/get-docker/ for install instructions for your OS."
+      ;;
+  esac
+fi
+
+# Daemon reachable?
+if ! docker info >/dev/null 2>&1; then
+  case "$(detect_os)" in
+    macos)
+      fail "Docker is installed but the daemon isn't running. Launch Docker.app and wait for the whale icon in the menu bar to settle, then re-run."
+      ;;
+    linux)
+      fail "Docker is installed but the daemon isn't running (or you don't have permission). Try: 'sudo systemctl start docker' — or add yourself to the 'docker' group: 'sudo usermod -aG docker \$USER' then log out/in."
+      ;;
+    *)
+      fail "Docker is installed but the daemon isn't running."
+      ;;
+  esac
+fi
 
 # --- license key ------------------------------------------------------------
 if [[ -z "${VINE_LICENSE_KEY:-}" ]]; then

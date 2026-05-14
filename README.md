@@ -22,10 +22,21 @@ After the script finishes, open `http://<your-server>:8088` and click
 
 ## Requirements
 
-- Docker 20.10+ (`docker info` must succeed)
 - A Vine Monitor license key
 - Outbound network access to `ghcr.io` and `amazon.com`
 - Ports `8088` (dashboard) and `6080` (in-app Amazon login) available
+- Docker 20.10+ — **the installer will auto-install Docker on Linux** if it isn't already present (using Docker's official `get.docker.com` script). On macOS, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) first and launch it once before running the installer.
+
+### Auto-install Docker on Linux
+
+If Docker isn't present, the installer prompts before installing. For unattended runs, pre-accept:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/install.sh \
+  | sudo VINE_INSTALL_DOCKER=1 VINE_LICENSE_KEY=your-key-here bash
+```
+
+Linux Docker auto-install requires running the script as root (`sudo`).
 
 ## Audit before piping to bash
 
