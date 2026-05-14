@@ -10,7 +10,9 @@ for the self-hosted version. The application image is pulled from
 curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/install.sh | bash
 ```
 
-You'll be prompted for your license key. For unattended installs:
+You'll be prompted for your license key. To install in **unlicensed mode** and
+add a key later, just press Enter at the prompt. For unattended installs with
+a key:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/install.sh \
@@ -19,6 +21,21 @@ curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/install.sh \
 
 After the script finishes, open `http://<your-server>:8088` and click
 **Connect Amazon** to sign in to Vine through the in-app VNC flow.
+
+### Don't have a license key yet?
+
+Press Enter at the license prompt to install in unlicensed mode. The dashboard
+will still come up, but licensed features will be locked. To request a key:
+
+> Email **vinemonitor@aporzio.com**
+
+When you receive a key, set it without reinstalling Docker:
+
+```bash
+docker rm -f vine && \
+  curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/install.sh \
+    | VINE_LICENSE_KEY=your-key bash
+```
 
 ## Requirements
 

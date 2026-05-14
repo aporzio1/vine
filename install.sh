@@ -95,13 +95,19 @@ fi
 if [[ -z "${VINE_LICENSE_KEY:-}" ]]; then
   if [[ -r /dev/tty ]]; then
     echo
-    c_blue "Enter your Vine license key (or press Ctrl-C to abort):"
+    c_blue "Enter your Vine license key (or press Enter to install in unlicensed mode):"
     read -r VINE_LICENSE_KEY < /dev/tty
-  else
-    fail "VINE_LICENSE_KEY is not set and no terminal is available for a prompt. Re-run with: VINE_LICENSE_KEY=your-key bash install.sh"
   fi
 fi
-[[ -n "${VINE_LICENSE_KEY:-}" ]] || fail "License key is empty."
+
+if [[ -z "${VINE_LICENSE_KEY:-}" ]]; then
+  echo
+  c_yellow "No license key provided. Continuing in UNLICENSED mode."
+  echo "  To request a license key, email: vinemonitor@aporzio.com"
+  echo "  Once you have a key, set it without reinstalling Docker:"
+  echo "    docker rm -f vine && curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/install.sh | VINE_LICENSE_KEY=your-key bash"
+  echo
+fi
 
 # --- clean prior install ----------------------------------------------------
 if docker ps -a --format '{{.Names}}' | grep -qx "$CONTAINER"; then
@@ -121,6 +127,10 @@ docker pull "$IMAGE" >/dev/null
 
 # --- run --------------------------------------------------------------------
 c_dim "Starting '$CONTAINER'..."
+license_env_arg=()
+if [[ -n "${VINE_LICENSE_KEY:-}" ]]; then
+  license_env_arg=( -e "VINE_LICENSE_KEY=${VINE_LICENSE_KEY}" )
+fi
 docker run -d \
   --name "$CONTAINER" \
   --restart unless-stopped \
@@ -128,7 +138,7 @@ docker run -d \
   -p "${VNC_PORT}:6080" \
   -v "${VOLUME}:/data" \
   -e PYTHONUNBUFFERED=1 \
-  -e "VINE_LICENSE_KEY=${VINE_LICENSE_KEY}" \
+  "${license_env_arg[@]}" \
   "$IMAGE" >/dev/null
 
 # --- done -------------------------------------------------------------------
@@ -136,6 +146,9 @@ HOST="$(hostname -f 2>/dev/null || hostname)"
 echo
 c_green "Vine Monitor is running."
 echo "  Dashboard: http://${HOST}:${APP_PORT}"
+if [[ -z "${VINE_LICENSE_KEY:-}" ]]; then
+  c_yellow "  License:   UNLICENSED — email vinemonitor@aporzio.com to request a key"
+fi
 echo "  Next:      open the dashboard and click 'Connect Amazon' to sign in via the VNC flow."
 echo
 c_dim "Logs:      docker logs -f vine"
