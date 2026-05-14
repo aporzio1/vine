@@ -54,13 +54,13 @@ if ! command -v docker >/dev/null 2>&1; then
         fail "Docker is not installed. Re-run this script as root to auto-install (e.g. 'sudo bash install.sh'), or install Docker yourself first: https://docs.docker.com/engine/install/"
       fi
       if [[ "${VINE_INSTALL_DOCKER:-}" != "1" ]]; then
-        if [[ -t 0 ]]; then
+        if [[ -r /dev/tty ]]; then
           c_yellow "Docker is not installed."
           printf "Install Docker now via Docker's official get.docker.com script? [y/N] "
-          read -r yn
+          read -r yn < /dev/tty
           [[ "$yn" =~ ^[Yy]$ ]] || fail "Aborted. Install Docker first, then re-run."
         else
-          fail "Docker is not installed and this is a non-interactive run. Re-run with VINE_INSTALL_DOCKER=1 to auto-install: 'curl ... | VINE_INSTALL_DOCKER=1 bash'"
+          fail "Docker is not installed and no terminal is available for a prompt. Re-run with VINE_INSTALL_DOCKER=1 to auto-install: 'curl ... | VINE_INSTALL_DOCKER=1 bash'"
         fi
       fi
       install_docker_linux
@@ -93,12 +93,12 @@ fi
 
 # --- license key ------------------------------------------------------------
 if [[ -z "${VINE_LICENSE_KEY:-}" ]]; then
-  if [[ -t 0 ]]; then
+  if [[ -r /dev/tty ]]; then
     echo
     c_blue "Enter your Vine license key (or press Ctrl-C to abort):"
-    read -r VINE_LICENSE_KEY
+    read -r VINE_LICENSE_KEY < /dev/tty
   else
-    fail "VINE_LICENSE_KEY is not set. Re-run with: VINE_LICENSE_KEY=your-key bash install.sh"
+    fail "VINE_LICENSE_KEY is not set and no terminal is available for a prompt. Re-run with: VINE_LICENSE_KEY=your-key bash install.sh"
   fi
 fi
 [[ -n "${VINE_LICENSE_KEY:-}" ]] || fail "License key is empty."
