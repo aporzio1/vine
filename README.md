@@ -1,0 +1,96 @@
+# Vine Monitor
+
+Automated Amazon Vine queue monitoring. This repository contains the installer
+for the self-hosted version. The application image is pulled from
+`ghcr.io/aporzio1/vine-monitor`.
+
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/install.sh | bash
+```
+
+You'll be prompted for your license key. For unattended installs:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/install.sh \
+  | VINE_LICENSE_KEY=your-key-here bash
+```
+
+After the script finishes, open `http://<your-server>:8088` and click
+**Connect Amazon** to sign in to Vine through the in-app VNC flow.
+
+## Requirements
+
+- Docker 20.10+ (`docker info` must succeed)
+- A Vine Monitor license key
+- Outbound network access to `ghcr.io` and `amazon.com`
+- Ports `8088` (dashboard) and `6080` (in-app Amazon login) available
+
+## Audit before piping to bash
+
+Best practice: open the script in your browser and read it first.
+
+- [install.sh](./install.sh)
+- [uninstall.sh](./uninstall.sh)
+
+## Manual install (no installer script)
+
+```bash
+docker volume create vine-data
+docker run -d \
+  --name vine \
+  --restart unless-stopped \
+  -p 8088:8088 \
+  -p 6080:6080 \
+  -v vine-data:/data \
+  -e PYTHONUNBUFFERED=1 \
+  -e VINE_LICENSE_KEY=your-key-here \
+  ghcr.io/aporzio1/vine-monitor:latest
+```
+
+## Compose install
+
+Prefer Docker Compose? See [docker-compose.yml](./docker-compose.yml).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/docker-compose.yml -o docker-compose.yml
+echo "VINE_LICENSE_KEY=your-key-here" > .env
+docker compose up -d
+```
+
+## Upgrade
+
+Re-run the installer. It stops the existing container, pulls the latest image,
+and starts a new container. Your data volume is preserved.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/install.sh | bash
+```
+
+## Uninstall
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/uninstall.sh | bash
+```
+
+The data volume is kept by default. To also delete your Amazon session and
+database:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aporzio1/vine/main/uninstall.sh | PURGE=1 bash
+```
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Cannot connect to the Docker daemon` | Start Docker Desktop, or on Linux: `sudo systemctl start docker` and add yourself to the `docker` group. |
+| `manifest unknown` / `denied` when pulling | The GHCR package is not yet public. Contact support. |
+| Dashboard reachable but Amazon login won't open | Confirm port `6080` is open between your browser and the server. |
+| License rejected | Confirm `VINE_LICENSE_KEY` is set on the container: `docker exec vine env \| grep VINE_LICENSE_KEY`. |
+
+## Support
+
+- License + billing questions: contact support
+- Bug reports: file an issue on this repository
